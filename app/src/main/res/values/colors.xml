@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="notif_status_text">#FF18181B</color>
+    <color name="notif_sub_text">#FF52525B</color>
+    <color name="notif_btn_idle_bg">#FFE4E4E7</color>
+    <color name="notif_btn_idle_text">#FF18181B</color>
+    <color name="notif_btn_active_bg">#FFFF6D00</color>
+    <color name="notif_btn_active_text">#FFFFFFFF</color>
+    <color name="notif_btn_exit_bg">#FFFEE2E2</color>
+    <color name="notif_btn_exit_text">#FFB91C1C</color>
+</resources>
