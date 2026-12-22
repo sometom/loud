@@ -46,21 +46,34 @@ jobs:
       - name: Run Unit & Robolectric Tests
         run: ./gradlew :app:testDebugUnitTest --stacktrace
 
-      - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug --stacktrace
-
-      - name: Prepare Release APK artifact
-        id: apk
+      - name: Build APK (release if keystore secrets are set, else minified debug)
+        id: build
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/LoudBoost.apk
-          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
-            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
-            echo "name=LoudBoost ${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          if [ -n "${KEYSTORE_BASE64}" ] && [ -n "${STORE_PASSWORD}" ] && [ -n "${KEY_PASSWORD}" ]; then
+            echo "${KEYSTORE_BASE64}" | base64 -d > "${GITHUB_WORKSPACE}/my-upload-key.jks"
+            KEYSTORE_PATH="${GITHUB_WORKSPACE}/my-upload-key.jks" \
+              ./gradlew :app:assembleRelease --stacktrace
+            cp app/build/outputs/apk/release/app-release.apk dist/LoudBoost.apk
+            rm -f "${GITHUB_WORKSPACE}/my-upload-key.jks"
+            echo "variant=release" >> "$GITHUB_OUTPUT"
           else
-            echo "tag=latest" >> "$GITHUB_OUTPUT"
-            echo "name=LoudBoost Latest (build ${GITHUB_RUN_NUMBER})" >> "$GITHUB_OUTPUT"
+            ./gradlew :app:assembleDebug --stacktrace
+            cp app/build/outputs/apk/debug/app-debug.apk dist/LoudBoost.apk
+            echo "variant=debug" >> "$GITHUB_OUTPUT"
           fi
+          ls -lh dist/LoudBoost.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: LoudBoost-apk
+          path: dist/LoudBoost.apk
+          if-no-files-found: error
 
       - name: Upload Lint & Test Reports
         if: always()
@@ -73,18 +86,23 @@ jobs:
           if-no-files-found: ignore
 
       - name: Publish APK to GitHub Releases
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: ${{ steps.apk.outputs.tag }}
-          name: ${{ steps.apk.outputs.name }}
-          body: |
-            Automated build from commit `${{ github.sha }}`.
-            - Android Lint: passed
-            - Unit & Robolectric tests: passed
-            - Install `LoudBoost.apk` directly on Android (API 24+).
-          files: dist/LoudBoost.apk
-          make_latest: true
-          draft: false
-          prerelease: false
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VARIANT: ${{ steps.build.outputs.variant }}
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+            TITLE="LoudBoost ${GITHUB_REF_NAME}"
+          else
+            TAG="latest"
+            TITLE="LoudBoost Latest (build ${GITHUB_RUN_NUMBER})"
+          fi
+
+          NOTES="Automated ${VARIANT} build from commit \`${GITHUB_SHA}\`.\n- Android Lint: passed\n- Unit & Robolectric tests: passed\n- Install \`LoudBoost.apk\` directly on Android (API 24+)."
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" dist/LoudBoost.apk --clobber
+            gh release edit "${TAG}" --title "${TITLE}" --notes "$(printf '%b' "${NOTES}")" --target "${GITHUB_SHA}" --latest
+          else
+            gh release create "${TAG}" dist/LoudBoost.apk --title "${TITLE}" --notes "$(printf '%b' "${NOTES}")" --target "${GITHUB_SHA}" --latest
+          fi

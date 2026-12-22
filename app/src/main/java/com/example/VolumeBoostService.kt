@@ -118,24 +118,23 @@ class VolumeBoostService : Service() {
 
     private fun hasSafetyLimiter(): Boolean = safetyLimiter != null && !limiterUnavailable
 
-    private fun subtitleText(): String =
-        getString(
-            if (hasSafetyLimiter()) R.string.media_subtitle_limited
-            else R.string.media_subtitle_fallback
-        )
+    private fun subtitleText(): String? =
+        if (hasSafetyLimiter()) null else getString(R.string.media_subtitle_fallback)
 
     private fun updateMediaSession() {
         val session = mediaSession ?: return
         val statusText = statusText()
         val hasLimiter = hasSafetyLimiter()
+        val subtitle = subtitleText()
 
-        val metadata = MediaMetadata.Builder()
+        val metadataBuilder = MediaMetadata.Builder()
             .putString(MediaMetadata.METADATA_KEY_TITLE, statusText)
             .putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, statusText)
-            .putString(MediaMetadata.METADATA_KEY_ARTIST, subtitleText())
             .putString(MediaMetadata.METADATA_KEY_ALBUM, getString(R.string.app_name))
-            .build()
-        session.setMetadata(metadata)
+        if (subtitle != null) {
+            metadataBuilder.putString(MediaMetadata.METADATA_KEY_ARTIST, subtitle)
+        }
+        session.setMetadata(metadataBuilder.build())
 
         val stateBuilder = PlaybackState.Builder()
             .setState(PlaybackState.STATE_PLAYING, 0L, 1.0f)
@@ -369,10 +368,10 @@ class VolumeBoostService : Service() {
                 .setVibrate(longArrayOf(0L))
         }
 
+        val subtitle = subtitleText()
         builder
             .setSmallIcon(R.drawable.ic_stat_volume_boost)
             .setContentTitle(statusText())
-            .setContentText(subtitleText())
             .setColor(getColor(R.color.notif_accent))
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setCategory(Notification.CATEGORY_TRANSPORT)
@@ -381,6 +380,9 @@ class VolumeBoostService : Service() {
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
             .setStyle(mediaStyle)
+        if (subtitle != null) {
+            builder.setContentText(subtitle)
+        }
 
         // Pre-Android 13 fallback action buttons; Android 13+ reads MediaSession custom actions.
         for (level in BoostLevel.activeLevels(hasLimiter)) {

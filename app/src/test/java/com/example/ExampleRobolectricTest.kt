@@ -59,7 +59,7 @@ class ExampleRobolectricTest {
       notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
     )
     assertEquals(
-      context.getString(R.string.media_subtitle_limited),
+      null,
       notification.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
     )
 

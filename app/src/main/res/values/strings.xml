@@ -14,7 +14,6 @@
     <string name="status_boost_2_limited">2x · +10 dB · Limiter</string>
     <string name="status_boost_3_limited">3x · +15.8 dB · Limiter</string>
     <string name="status_unavailable">Audio boost unavailable on this device</string>
-    <string name="media_subtitle_limited">1 · 2 · 3 · X to exit</string>
-    <string name="media_subtitle_fallback">1 · 1.25 · 1.5 · X (no limiter)</string>
+    <string name="media_subtitle_fallback">No limiter</string>
     <string name="permission_required">Notification permission is required for LoudBoost controls.</string>
 </resources>
