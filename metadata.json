@@ -1,6 +1,6 @@
 {
   "name": "LoudBoost",
-  "description": "Minimal non-root volume loud boost controlled exclusively from a lock-screen-ready notification with 1, 1.25, 1.5, and exit buttons.",
+  "description": "Minimal non-root volume loud boost from a lock-screen media notification: 1, 2, 3 with DynamicsProcessing limiter, or 1, 1.25, 1.5 without it.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

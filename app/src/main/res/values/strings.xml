@@ -1,18 +1,20 @@
 <resources>
     <string name="app_name">LoudBoost</string>
     <string name="notification_channel_name">Volume Boost</string>
-    <string name="notification_channel_description">Persistent controls for non-root loudness boost on shade and lock screen.</string>
+    <string name="notification_channel_description">Persistent lock-screen media controls for non-root loudness boost.</string>
     <string name="boost_1">1</string>
     <string name="boost_125">1.25</string>
     <string name="boost_15">1.5</string>
+    <string name="boost_2">2</string>
+    <string name="boost_3">3</string>
     <string name="boost_exit">X</string>
-    <string name="desc_boost_1">Set audio boost to 1x normal volume</string>
-    <string name="desc_boost_125">Set audio boost to 1.25x volume</string>
-    <string name="desc_boost_15">Set audio boost to 1.5x volume</string>
-    <string name="desc_boost_exit">Restore 1x audio and exit LoudBoost</string>
-    <string name="status_normal">1x · Normal</string>
+    <string name="status_normal">1x · Normal (0 dB)</string>
     <string name="status_boost_125">1.25x · +3.2 dB</string>
     <string name="status_boost_15">1.5x · +5.9 dB</string>
+    <string name="status_boost_2_limited">2x · +10 dB · Limiter</string>
+    <string name="status_boost_3_limited">3x · +15.8 dB · Limiter</string>
     <string name="status_unavailable">Audio boost unavailable on this device</string>
+    <string name="media_subtitle_limited">1 · 2 · 3 · X to exit</string>
+    <string name="media_subtitle_fallback">1 · 1.25 · 1.5 · X (no limiter)</string>
     <string name="permission_required">Notification permission is required for LoudBoost controls.</string>
 </resources>

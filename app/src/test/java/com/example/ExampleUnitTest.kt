@@ -2,28 +2,40 @@ package com.example
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ExampleUnitTest {
 
   @Test
-  fun boostLevels_haveExpectedMultipliersAndGains() {
-    assertEquals(1.0f, BoostLevel.NORMAL.multiplier)
-    assertEquals(0, BoostLevel.NORMAL.gainMb)
+  fun activeLevels_matchLimiterAvailability() {
+    assertEquals(
+      listOf(BoostLevel.NORMAL, BoostLevel.BOOST_2, BoostLevel.BOOST_3),
+      BoostLevel.activeLevels(hasLimiter = true)
+    )
+    assertEquals(
+      listOf(BoostLevel.NORMAL, BoostLevel.BOOST_125, BoostLevel.BOOST_15),
+      BoostLevel.activeLevels(hasLimiter = false)
+    )
+  }
 
-    assertEquals(1.25f, BoostLevel.BOOST_125.multiplier)
-    assertTrue(BoostLevel.BOOST_125.gainMb > BoostLevel.NORMAL.gainMb)
+  @Test
+  fun clampForLimiter_enforcesSafeMaximumWithoutLimiter() {
+    assertEquals(BoostLevel.NORMAL, BoostLevel.clampForLimiter(BoostLevel.NORMAL, hasLimiter = false))
+    assertEquals(BoostLevel.BOOST_125, BoostLevel.clampForLimiter(BoostLevel.BOOST_125, hasLimiter = false))
+    assertEquals(BoostLevel.BOOST_15, BoostLevel.clampForLimiter(BoostLevel.BOOST_15, hasLimiter = false))
+    assertEquals(BoostLevel.BOOST_15, BoostLevel.clampForLimiter(BoostLevel.BOOST_2, hasLimiter = false))
+    assertEquals(BoostLevel.BOOST_15, BoostLevel.clampForLimiter(BoostLevel.BOOST_3, hasLimiter = false))
 
-    assertEquals(1.5f, BoostLevel.BOOST_15.multiplier)
-    assertTrue(BoostLevel.BOOST_15.gainMb > BoostLevel.BOOST_125.gainMb)
+    assertEquals(BoostLevel.BOOST_2, BoostLevel.clampForLimiter(BoostLevel.BOOST_2, hasLimiter = true))
+    assertEquals(BoostLevel.BOOST_3, BoostLevel.clampForLimiter(BoostLevel.BOOST_3, hasLimiter = true))
+    assertEquals(BoostLevel.NORMAL, BoostLevel.clampForLimiter(BoostLevel.BOOST_125, hasLimiter = true))
   }
 
   @Test
   fun boostLevels_resolveFromAction() {
-    assertEquals(BoostLevel.NORMAL, BoostLevel.fromAction(BoostLevel.NORMAL.action))
-    assertEquals(BoostLevel.BOOST_125, BoostLevel.fromAction(BoostLevel.BOOST_125.action))
-    assertEquals(BoostLevel.BOOST_15, BoostLevel.fromAction(BoostLevel.BOOST_15.action))
+    for (level in BoostLevel.entries) {
+      assertEquals(level, BoostLevel.fromAction(level.action))
+    }
     assertNull(BoostLevel.fromAction("com.example.action.UNKNOWN"))
     assertNull(BoostLevel.fromAction(null))
   }
