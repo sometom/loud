@@ -146,12 +146,15 @@ class VolumeBoostService : Service() {
 
     private fun ensureNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = getSystemService(NotificationManager::class.java) ?: return
+            // Remove older channel so users don't see duplicates in system settings.
+            manager.deleteNotificationChannel(LEGACY_CHANNEL_ID)
             val channel = NotificationChannel(
                 CHANNEL_ID,
                 getString(R.string.notification_channel_name),
-                // IMPORTANCE_DEFAULT with null sound & disabled vibration keeps it visible
-                // on lock screens that hide low-importance silent notifications.
-                NotificationManager.IMPORTANCE_DEFAULT
+                // IMPORTANCE_HIGH with null sound & no vibration avoids being hidden
+                // by lock-screen policies that filter out low/default-silent channels.
+                NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = getString(R.string.notification_channel_description)
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
@@ -160,22 +163,29 @@ class VolumeBoostService : Service() {
                 enableVibration(false)
                 enableLights(false)
             }
-            val manager = getSystemService(NotificationManager::class.java)
-            manager?.createNotificationChannel(channel)
+            manager.createNotificationChannel(channel)
         }
     }
 
     private fun buildNotification(): Notification {
+        val publicNotification = createBaseBuilder()
+            .build()
+        return createBaseBuilder()
+            .setPublicVersion(publicNotification)
+            .build()
+    }
+
+    private fun createBaseBuilder(): Notification.Builder {
         val compactView = RemoteViews(packageName, R.layout.notification_volume_boost).also {
             bindButtons(it)
         }
+        val statusText = if (effectUnavailable) {
+            getString(R.string.status_unavailable)
+        } else {
+            getString(currentLevel.statusResId)
+        }
         val expandedView = RemoteViews(packageName, R.layout.notification_volume_boost_expanded).also {
             bindButtons(it)
-            val statusText = if (effectUnavailable) {
-                getString(R.string.status_unavailable)
-            } else {
-                getString(currentLevel.statusResId)
-            }
             it.setTextViewText(R.id.txt_boost_status, statusText)
         }
 
@@ -184,7 +194,7 @@ class VolumeBoostService : Service() {
         } else {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
-                .setPriority(Notification.PRIORITY_DEFAULT)
+                .setPriority(Notification.PRIORITY_HIGH)
                 .setSound(null)
                 .setVibrate(longArrayOf(0L))
         }
@@ -192,15 +202,9 @@ class VolumeBoostService : Service() {
         builder
             .setSmallIcon(R.drawable.ic_stat_volume_boost)
             .setContentTitle(getString(R.string.app_name))
-            .setContentText(
-                if (effectUnavailable) {
-                    getString(R.string.status_unavailable)
-                } else {
-                    getString(currentLevel.statusResId)
-                }
-            )
+            .setContentText(statusText)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .setCategory(Notification.CATEGORY_SERVICE)
+            .setCategory(Notification.CATEGORY_TRANSPORT)
             .setOngoing(true)
             .setAutoCancel(false)
             .setOnlyAlertOnce(true)
@@ -213,7 +217,7 @@ class VolumeBoostService : Service() {
             builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
         }
 
-        return builder.build()
+        return builder
     }
 
     private fun bindButtons(views: RemoteViews) {
@@ -263,7 +267,8 @@ class VolumeBoostService : Service() {
     companion object {
         private const val TAG = "VolumeBoostService"
         private const val GLOBAL_OUTPUT_MIX_SESSION = 0
-        const val CHANNEL_ID = "loudboost_controls"
+        private const val LEGACY_CHANNEL_ID = "loudboost_controls"
+        const val CHANNEL_ID = "loudboost_controls_v2"
         const val NOTIFICATION_ID = 1001
         const val ACTION_START = "com.example.action.START"
         const val ACTION_EXIT = "com.example.action.EXIT"

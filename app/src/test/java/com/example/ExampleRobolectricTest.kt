@@ -35,12 +35,15 @@ class ExampleRobolectricTest {
     val notificationManager = context.getSystemService(NotificationManager::class.java)
     val channel = notificationManager.getNotificationChannel(VolumeBoostService.CHANNEL_ID)
     assertNotNull("Expected notification channel to exist", channel)
+    assertEquals(NotificationManager.IMPORTANCE_HIGH, channel.importance)
     assertEquals(Notification.VISIBILITY_PUBLIC, channel.lockscreenVisibility)
 
     val shadowService = shadowOf(service)
     val notification = shadowService.lastForegroundNotification
     assertNotNull("Expected foreground notification", notification)
     assertEquals(Notification.VISIBILITY_PUBLIC, notification.visibility)
+    assertEquals(Notification.CATEGORY_TRANSPORT, notification.category)
+    assertNotNull("Expected publicVersion for lock screen rendering", notification.publicVersion)
     assertTrue((notification.flags and Notification.FLAG_ONGOING_EVENT) != 0)
 
     val container = FrameLayout(context)
